@@ -8,6 +8,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
   <style>
     :root {
       --primary: #0284c7;
@@ -31,6 +36,19 @@
       box-sizing: border-box;
       font-family: 'Plus Jakarta Sans', sans-serif;
       scroll-behavior: smooth;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    input, textarea {
+      -webkit-user-select: auto;
+      -moz-user-select: auto;
+      -ms-user-select: auto;
+      user-select: auto;
+      -webkit-touch-callout: default;
     }
 
     html, body {
@@ -1177,6 +1195,87 @@
   </div>
 
   <script>
+    // Firebase Configuration & Monitor Section
+    const firebaseConfig = {
+      apiKey: "AIzaSyAqyyGJt_t0ztknMudFVLmo6relkEa284g",
+      authDomain: "meadi-aqua-tech.firebaseapp.com",
+      databaseURL: "https://meadi-aqua-tech-default-rtdb.firebaseio.com",
+      projectId: "meadi-aqua-tech",
+      storageBucket: "meadi-aqua-tech.firebasestorage.app",
+      messagingSenderId: "531151217708",
+      appId: "1:531151217708:web:b30b6e1a0bf7fa60f29d89"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+
+    // --- 1. MONITOR SECTION ---
+    const userLocal = localStorage.getItem("aquaUser") || "Guest";
+    const currentPage = window.location.pathname.split("/").pop() || "ro_specialist.html";
+    const startTime = Date.now();
+
+    try {
+      const visitRef = db.ref('analytics/visits');
+      visitRef.push({
+        username: userLocal,
+        page: currentPage,
+        time: firebase.database.ServerValue.TIMESTAMP,
+        device: navigator.userAgent
+      });
+    } catch(e) {}
+
+    window.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === 'hidden') {
+        const duration = (Date.now() - startTime) / 1000;
+        const exitRef = db.ref('analytics/exits');
+        exitRef.push({
+          username: userLocal,
+          page: currentPage,
+          duration: duration + "s",
+          time: firebase.database.ServerValue.TIMESTAMP
+        });
+      }
+    });
+
+    // Prevent Text Copy & Long-Press Selection Outside Input/Textarea
+    function isEditableElement(target) {
+      return target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.closest('input') || target.closest('textarea'));
+    }
+
+    function isInteractiveElement(target) {
+      return target && (
+        isEditableElement(target) ||
+        target.tagName === 'BUTTON' ||
+        target.tagName === 'A' ||
+        target.tagName === 'SELECT' ||
+        target.closest('button') ||
+        target.closest('a') ||
+        target.closest('select')
+      );
+    }
+
+    document.addEventListener('copy', function (e) {
+      if (isEditableElement(e.target)) return true;
+      e.preventDefault();
+    });
+
+    document.addEventListener('cut', function (e) {
+      if (isEditableElement(e.target)) return true;
+      e.preventDefault();
+    });
+
+    document.addEventListener('selectstart', function (e) {
+      if (isEditableElement(e.target)) return true;
+      e.preventDefault();
+    });
+
+    document.addEventListener('contextmenu', function (e) {
+      if (isInteractiveElement(e.target)) return true;
+      e.preventDefault();
+    });
+
     // Prevent Website Page Pinch-Zoom & Ctrl+Wheel Zoom (Only Photo Zoom Allowed)
     document.addEventListener('gesturestart', function (e) {
       e.preventDefault();
