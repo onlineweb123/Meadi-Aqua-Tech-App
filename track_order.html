@@ -309,7 +309,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, onValue, push, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAqyyGJt_t0ztknMudFVLmo6relkEa284g",
@@ -323,6 +323,34 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
+
+    // --- 1. MONITOR SECTION ---
+    const userLocal = localStorage.getItem("aquaUser") || "Guest";
+    const currentPage = window.location.pathname.split("/").pop() || "track_order.html";
+    const startTime = Date.now();
+
+    try {
+      const visitRef = ref(db, 'analytics/visits');
+      push(visitRef, {
+        username: userLocal,
+        page: currentPage,
+        time: serverTimestamp(),
+        device: navigator.userAgent
+      });
+    } catch(e) {}
+
+    window.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === 'hidden') {
+        const duration = (Date.now() - startTime) / 1000;
+        const exitRef = ref(db, 'analytics/exits');
+        push(exitRef, {
+          username: userLocal,
+          page: currentPage,
+          duration: duration + "s",
+          time: serverTimestamp()
+        });
+      }
+    });
 
     const userKey = localStorage.getItem("aquaUser") || localStorage.getItem("loggedInUser") || "Mathavan";
     const trackRef = ref(db, `tracking_order/${userKey}`);
