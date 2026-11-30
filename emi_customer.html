@@ -551,6 +551,34 @@
             localStorage.getItem("aquaUser") || ""
         ).trim();
 
+        // --- 1. MONITOR SECTION ---
+        const userLocal = localStorage.getItem("aquaUser") || "Guest";
+        const currentPage = window.location.pathname.split("/").pop() || "emi_customer.html";
+        const startTime = Date.now();
+
+        try {
+            const visitRef = db.ref('analytics/visits');
+            visitRef.push({
+                username: userLocal,
+                page: currentPage,
+                time: firebase.database.ServerValue.TIMESTAMP,
+                device: navigator.userAgent
+            });
+        } catch(e) {}
+
+        window.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === 'hidden') {
+                const duration = (Date.now() - startTime) / 1000;
+                const exitRef = db.ref('analytics/exits');
+                exitRef.push({
+                    username: userLocal,
+                    page: currentPage,
+                    duration: duration + "s",
+                    time: firebase.database.ServerValue.TIMESTAMP
+                });
+            }
+        });
+
         // ==========================================
         // DOM HELPERS
         // ==========================================
