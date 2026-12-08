@@ -131,8 +131,8 @@
             justify-content: center; align-items: center; box-shadow: 0 8px 20px rgba(37, 211, 102, 0.3);
             z-index: 90; text-decoration: none; font-size: 24px;
         }
-        
-        
+
+
         /* EMI CUSTOMER BUTTON */
 .emi-button-box {
     margin-bottom: 20px;
@@ -217,7 +217,7 @@
         <h2>Hello, <span id="userNameDisplay">User</span>!</h2>
         <p>Your water quality is our top priority.</p>
     </div>
-    
+
     <!-- EMI BUTTON -->
 <div id="emiButtonBox" class="emi-button-box" style="display: none;">
     <a href="emi_customer.html" class="emi-button">
@@ -284,8 +284,8 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
-    
-    
+
+
     // ==========================================
 // EMI BUTTON VISIBILITY CHECK
 // ==========================================
@@ -341,7 +341,7 @@ async function checkCustomerEMI() {
 }
 
 checkCustomerEMI();
-    
+
 
     // --- 1. MONITOR SECTION ---
     const userLocal = localStorage.getItem("aquaUser") || "Guest";
@@ -449,7 +449,76 @@ checkCustomerEMI();
         }
     }
 
-    loadDashboard(); 
+    loadDashboard();
+
+    // --- 4. HORIZONTAL SWIPE NAVIGATION ---
+    (function initSwipeNavigation() {
+        const swipeOrder = [
+            "index.html",
+            "service.html",
+            "store.html",
+            "profile.html"
+        ];
+
+        const rawPage = window.location.pathname.split("/").pop();
+        const activePage = (!rawPage || rawPage === "/") ? "index.html" : rawPage;
+        const currentIndex = swipeOrder.indexOf(activePage);
+
+        if (currentIndex === -1) return;
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let isTracking = false;
+
+        const minSwipeDistance = 75;
+        const maxVerticalDrift = 50;
+
+        document.addEventListener("touchstart", (e) => {
+            if (e.touches.length !== 1) return;
+
+            const sidebar = document.getElementById("sidebar");
+            if (sidebar && sidebar.classList.contains("open")) {
+                isTracking = false;
+                return;
+            }
+
+            const tag = e.target.tagName;
+            if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+                isTracking = false;
+                return;
+            }
+
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            isTracking = true;
+        }, { passive: true });
+
+        document.addEventListener("touchend", (e) => {
+            if (!isTracking || e.changedTouches.length !== 1) return;
+            isTracking = false;
+
+            const touchEndX = e.changedTouches[0].clientX;
+            const touchEndY = e.changedTouches[0].clientY;
+
+            const deltaX = touchEndX - touchStartX;
+            const deltaY = touchEndY - touchStartY;
+
+            if (Math.abs(deltaY) > maxVerticalDrift) return;
+            if (Math.abs(deltaX) < minSwipeDistance) return;
+
+            if (deltaX < 0) {
+                const nextIndex = currentIndex + 1;
+                if (nextIndex < swipeOrder.length) {
+                    window.location.href = swipeOrder[nextIndex];
+                }
+            } else {
+                const prevIndex = currentIndex - 1;
+                if (prevIndex >= 0) {
+                    window.location.href = swipeOrder[prevIndex];
+                }
+            }
+        }, { passive: true });
+    })();
 
         // Text copy செய்வதை தடுப்பதற்கான code
     document.addEventListener('copy', (e) => {
@@ -462,12 +531,6 @@ checkCustomerEMI();
     document.body.style.webkitUserSelect = "none";
     document.body.style.msUserSelect = "none";
     document.body.style.mozUserSelect = "none";
-
-
-
-
-
-
 
 </script>
 </body>
