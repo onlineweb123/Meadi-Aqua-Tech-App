@@ -291,6 +291,80 @@
         }
         document.getElementById('noResult').style.display = visible === 0 ? "block" : "none";
     }
+
+    // --- HORIZONTAL SWIPE NAVIGATION ---
+    (function initSwipeNavigation() {
+        const swipeOrder = [
+            "index.html",
+            "service.html",
+            "store.html",
+            "profile.html"
+        ];
+
+        const rawPage = window.location.pathname.split("/").pop();
+        const activePage = (!rawPage || rawPage === "/") ? "store.html" : rawPage;
+        const currentIndex = swipeOrder.indexOf(activePage);
+
+        if (currentIndex === -1) return;
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let isTracking = false;
+
+        const minSwipeDistance = 75;
+        const maxVerticalDrift = 50;
+
+        document.addEventListener("touchstart", (e) => {
+            if (e.touches.length !== 1) return;
+
+            const sidebarEl = document.getElementById("sidebar");
+            if (sidebarEl && sidebarEl.classList.contains("open")) {
+                isTracking = false;
+                return;
+            }
+
+            const viewerEl = document.getElementById("imageViewer");
+            if (viewerEl && viewerEl.style.display === "flex") {
+                isTracking = false;
+                return;
+            }
+
+            if (e.target.closest("input, textarea, select")) {
+                isTracking = false;
+                return;
+            }
+
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            isTracking = true;
+        }, { passive: true });
+
+        document.addEventListener("touchend", (e) => {
+            if (!isTracking || e.changedTouches.length !== 1) return;
+            isTracking = false;
+
+            const touchEndX = e.changedTouches[0].clientX;
+            const touchEndY = e.changedTouches[0].clientY;
+
+            const deltaX = touchEndX - touchStartX;
+            const deltaY = touchEndY - touchStartY;
+
+            if (Math.abs(deltaY) > maxVerticalDrift) return;
+            if (Math.abs(deltaX) < minSwipeDistance) return;
+
+            if (deltaX < 0) {
+                const nextIndex = currentIndex + 1;
+                if (nextIndex < swipeOrder.length) {
+                    window.location.href = swipeOrder[nextIndex];
+                }
+            } else {
+                const prevIndex = currentIndex - 1;
+                if (prevIndex >= 0) {
+                    window.location.href = swipeOrder[prevIndex];
+                }
+            }
+        }, { passive: true });
+    })();
 </script>
 </body>
 </html>
