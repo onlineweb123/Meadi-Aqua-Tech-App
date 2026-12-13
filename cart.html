@@ -407,7 +407,7 @@
                 appliedCouponData = savedCoupon;
                 document.getElementById("couponInput").value = savedCoupon.couponCode || "";
                 if (couponEligibleTotal > 0) {
-                    msgEl.innerText = `Coupon applied! Code by ${savedCoupon.influencerName} (${savedCoupon.discountPercentage}% OFF on Store products) 🎉`;
+                    msgEl.innerText = `Coupon applied! Code by ${savedCoupon.influencerName} (${savedCoupon.discountPercentage}% OFF on Store & Ultra Aqua Store products ) 🎉`;
                     msgEl.className = "coupon-msg success";
                     msgEl.style.display = "block";
                 }
@@ -476,7 +476,7 @@
         }
 
         if (couponEligibleTotal <= 0) {
-            msgEl.innerText = "Coupons are valid only for Aqua Store products (not applicable for spare parts).";
+            msgEl.innerText = "Coupons are valid only for Aqua Store & Ultra Aqua Store products (not applicable for spare parts).";
             msgEl.className = "coupon-msg error";
             msgEl.style.display = "block";
             resetCouponState(true);
@@ -491,7 +491,7 @@
 
                 recalculateAndUpdateTotal(true);
 
-                msgEl.innerText = `Coupon applied! Code by ${couponData.influencerName} (${couponData.discountPercentage}% OFF on Store products) 🎉`;
+                msgEl.innerText = `Coupon applied! Code by ${couponData.influencerName} (${couponData.discountPercentage}% OFF on Store & Ultra Aqua Store products) 🎉`;
                 msgEl.className = "coupon-msg success";
                 msgEl.style.display = "block";
             } else {
