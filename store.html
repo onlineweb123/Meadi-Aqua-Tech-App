@@ -44,7 +44,9 @@
 
         .product-name { font-size: 14px; font-weight: 700; color: var(--text-main); margin: 5px 0; }
         .product-desc { font-size: 11px; color: var(--text-sub); margin-bottom: 12px; flex-grow: 1; }
-        .product-price { font-size: 16px; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+        .price-box { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+        .product-old-price { font-size: 12px; font-weight: 600; color: #ef4444; text-decoration: line-through; line-height: 1.2; margin-bottom: 4px; }
+        .product-price { font-size: 17px; font-weight: 800; color: var(--primary); line-height: 1.3; }
 
         .add-btn { 
             width: 100%; padding: 10px; background: #f1f5f9; border: none; 
@@ -190,6 +192,7 @@
             const name = String(data.name || "");
             const desc = String(data.desc || "");
             const price = Number(data.price || 0);
+            const oldPrice = (data.oldPrice !== undefined && data.oldPrice !== null && data.oldPrice !== "") ? Number(data.oldPrice) : null;
             const imgUrl = String(data.img || "");
 
             const card = document.createElement("div");
@@ -212,9 +215,20 @@
             descEl.className = "product-desc";
             descEl.textContent = desc;
 
+            const priceBox = document.createElement("div");
+            priceBox.className = "price-box";
+
+            if (oldPrice !== null && oldPrice > price) {
+                const oldPriceEl = document.createElement("span");
+                oldPriceEl.className = "product-old-price";
+                oldPriceEl.textContent = "₹" + oldPrice;
+                priceBox.appendChild(oldPriceEl);
+            }
+
             const priceEl = document.createElement("span");
             priceEl.className = "product-price";
             priceEl.textContent = "₹" + price;
+            priceBox.appendChild(priceEl);
 
             const btn = document.createElement("button");
             btn.className = "add-btn";
@@ -233,7 +247,7 @@
             card.appendChild(imgBox);
             card.appendChild(nameEl);
             card.appendChild(descEl);
-            card.appendChild(priceEl);
+            card.appendChild(priceBox);
             card.appendChild(btn);
 
             grid.appendChild(card);
