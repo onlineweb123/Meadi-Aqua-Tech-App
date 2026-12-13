@@ -35,7 +35,9 @@
 
         .product-name { font-size: 14px; font-weight: 700; color: var(--text-main); margin: 5px 0; }
         .product-desc { font-size: 11px; color: var(--text-sub); margin-bottom: 12px; flex-grow: 1; }
-        .product-price { font-size: 16px; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+        .price-box { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+        .product-old-price { font-size: 12px; font-weight: 600; color: #ef4444; text-decoration: line-through; line-height: 1.2; margin-bottom: 4px; }
+        .product-price { font-size: 17px; font-weight: 800; color: var(--primary); line-height: 1.3; }
 
         .add-btn { 
             width: 100%; padding: 10px; background: #f1f5f9; border: none; 
@@ -170,14 +172,27 @@
     onValue(ref(db, 'spare_parts'), (snapshot) => {
         grid.innerHTML = "";
         snapshot.forEach((child) => {
-            const data = child.val();
+            const data = child.val() || {};
+            const name = String(data.name || "");
+            const desc = String(data.desc || "");
+            const price = Number(data.price || 0);
+            const oldPrice = (data.oldPrice !== undefined && data.oldPrice !== null && data.oldPrice !== "") ? Number(data.oldPrice) : null;
+            const imgUrl = String(data.img || "");
+
+            const oldPriceHtml = (oldPrice !== null && oldPrice > price)
+                ? `<span class="product-old-price">₹${oldPrice}</span>`
+                : "";
+
             grid.innerHTML += `
                 <div class="product-card">
-                    <div class="product-image" onclick="openView('${data.img}')"><img src="${data.img}"></div>
-                    <span class="product-name">${data.name}</span>
-                    <p class="product-desc">${data.desc}</p>
-                    <span class="product-price">₹${data.price}</span>
-                    <button class="add-btn" onclick="addToCart(this, '${data.name}', ${data.price}, '${data.img}')">
+                    <div class="product-image" onclick="openView('${imgUrl}')"><img src="${imgUrl}"></div>
+                    <span class="product-name">${name}</span>
+                    <p class="product-desc">${desc}</p>
+                    <div class="price-box">
+                        ${oldPriceHtml}
+                        <span class="product-price">₹${price}</span>
+                    </div>
+                    <button class="add-btn" onclick="addToCart(this, '${name}', ${price}, '${imgUrl}')">
                         <span class="btn-text">Add to Cart</span>
                         <div class="spinner"></div>
                     </button>
