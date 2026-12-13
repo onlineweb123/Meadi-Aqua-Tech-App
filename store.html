@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
+    <!-- PWA Meta & Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0077b6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Meadi Aqua">
+    <link rel="apple-touch-icon" href="icon-192x192.png">
+
     <style>
         :root { 
             --bg: #f8fbff; --card: #ffffff; --border: #e2e8f0; --primary: #0077b6; 
@@ -38,7 +46,6 @@
         .product-desc { font-size: 11px; color: var(--text-sub); margin-bottom: 12px; flex-grow: 1; }
         .product-price { font-size: 16px; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
 
-        /* Button & Spinner Styling */
         .add-btn { 
             width: 100%; padding: 10px; background: #f1f5f9; border: none; 
             border-radius: 10px; font-weight: 700; color: var(--primary); 
@@ -68,7 +75,6 @@
         .bottom button.active { color: var(--primary); }
         .bottom .icon { font-size: 22px; margin-bottom: 4px; }
 
-        /* மேம்படுத்தப்பட்ட இமேஜ் வியூவர் ஸ்டைல் */
         .image-viewer { 
             display: none; position: fixed; z-index: 999; inset: 0; 
             background: rgba(0,0,0,0.95); justify-content: center; align-items: center; 
@@ -89,15 +95,13 @@
 </header>
 
 <div id="sidebar" class="sidebar">
-  <a href="index.html">🏠 Dashboard</a>
-  <a href="service.html">🛠 Service</a>
-  <a href="store.html" style="color: var(--primary); font-weight: 700;">🛒 Store </a>
-  <a href="profile.html">👤 Profile</a>
-<a href="spare_parts.html">🪛 Spare Parts</a>
-  <a href="cart.html">🛍️ My Cart</a>
-  <a href="track_order.html">🚚 Track My Order</a>
-  
-  
+    <a href="index.html">🏠 Dashboard</a>
+    <a href="service.html">🛠 Service</a>
+    <a href="store.html" style="color: var(--primary); font-weight: 700;">🛒 Store </a>
+    <a href="profile.html">👤 Profile</a>
+    <a href="spare_parts.html">🪛 Spare Parts</a>
+    <a href="cart.html">🛍️ My Cart</a>
+    <a href="track_order.html">🚚 Track My Order</a>
 </div>
 
 <div id="overlay" class="overlay" onclick="toggleMenu()"></div>
@@ -127,7 +131,13 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
     import { getDatabase, ref, onValue, push, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
-
+    // --- PWA SERVICE WORKER REGISTRATION ---
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js')
+                .catch((err) => console.error('SW registration failed:', err));
+        });
+    }
 
     const firebaseConfig = {
         apiKey: "AIzaSyAqyyGJt_t0ztknMudFVLmo6relkEa284g",
@@ -148,7 +158,6 @@
     const currentPage = window.location.pathname.split("/").pop() || "store.html";
     const startTime = Date.now();
 
-    // விசிட் பதிவு
     try {
         const visitRef = ref(db, 'analytics/visits');
         push(visitRef, {
@@ -159,7 +168,6 @@
         });
     } catch(e) { console.log("Monitor error"); }
 
-    // வெளியேறும் நேரப் பதிவு
     window.addEventListener("visibilitychange", () => {
         if (document.visibilityState === 'hidden') {
             const duration = (Date.now() - startTime) / 1000;
@@ -173,24 +181,62 @@
         }
     });
 
-    // --- PRODUCTS LOAD & OTHER FUNCTIONS ---
+    // --- 2. PRODUCTS LOAD (SAFE DOM RENDERING) ---
     const grid = document.getElementById('productGrid');
     onValue(ref(db, 'products'), (snapshot) => {
         grid.innerHTML = "";
         snapshot.forEach((child) => {
-            const data = child.val();
-            grid.innerHTML += `
-                <div class="product-card">
-                    <div class="product-image" onclick="openView('${data.img}')"><img src="${data.img}"></div>
-                    <span class="product-name">${data.name}</span>
-                    <p class="product-desc">${data.desc}</p>
-                    <span class="product-price">₹${data.price}</span>
-                    <button class="add-btn" onclick="addToCart(this, '${data.name}', ${data.price}, '${data.img}')">
-                        <span class="btn-text">Add to Cart</span>
-                        <div class="spinner"></div>
-                    </button>
-                </div>
-            `;
+            const data = child.val() || {};
+            const name = String(data.name || "");
+            const desc = String(data.desc || "");
+            const price = Number(data.price || 0);
+            const imgUrl = String(data.img || "");
+
+            const card = document.createElement("div");
+            card.className = "product-card";
+
+            const imgBox = document.createElement("div");
+            imgBox.className = "product-image";
+            imgBox.onclick = () => openView(imgUrl);
+
+            const imgEl = document.createElement("img");
+            imgEl.src = imgUrl;
+            imgEl.alt = name;
+            imgBox.appendChild(imgEl);
+
+            const nameEl = document.createElement("span");
+            nameEl.className = "product-name";
+            nameEl.textContent = name;
+
+            const descEl = document.createElement("p");
+            descEl.className = "product-desc";
+            descEl.textContent = desc;
+
+            const priceEl = document.createElement("span");
+            priceEl.className = "product-price";
+            priceEl.textContent = "₹" + price;
+
+            const btn = document.createElement("button");
+            btn.className = "add-btn";
+            btn.onclick = () => addToCart(btn, name, price, imgUrl);
+
+            const btnText = document.createElement("span");
+            btnText.className = "btn-text";
+            btnText.textContent = "Add to Cart";
+
+            const spinner = document.createElement("div");
+            spinner.className = "spinner";
+
+            btn.appendChild(btnText);
+            btn.appendChild(spinner);
+
+            card.appendChild(imgBox);
+            card.appendChild(nameEl);
+            card.appendChild(descEl);
+            card.appendChild(priceEl);
+            card.appendChild(btn);
+
+            grid.appendChild(card);
         });
     });
 
@@ -226,7 +272,7 @@
         }
     };
 
-    // பிரத்யேக ஜூமிங் லாஜிக் (Pinch to Zoom & Pan)
+    // --- 3. IMAGE VIEWER ZOOM & PAN ---
     let scale = 1, pStart = { x: 0, y: 0 }, pCurrent = { x: 0, y: 0 }, startDist = 0;
     const viewer = document.getElementById('imageViewer');
     const img = document.getElementById('fullImage');
