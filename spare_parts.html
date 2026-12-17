@@ -34,7 +34,26 @@
         .product-image img { width: 100%; height: 100%; object-fit: cover; }
 
         .product-name { font-size: 14px; font-weight: 700; color: var(--text-main); margin: 5px 0; }
-        .product-desc { font-size: 11px; color: var(--text-sub); margin-bottom: 12px; flex-grow: 1; white-space: pre-line;}
+        .desc-wrapper { margin-bottom: 10px; flex-grow: 1; }
+        .product-desc {
+            font-size: 11px;
+            line-height: 1.45;
+            color: var(--text-sub);
+            margin: 0;
+            white-space: pre-line;
+            display: inline;
+        }
+        .read-more-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            margin-left: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--primary);
+            cursor: pointer;
+            display: inline;
+        }
         .price-box { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
         .product-old-price { font-size: 12px; font-weight: 600; color: #ef4444; text-decoration: line-through; line-height: 1.2; margin-bottom: 4px; }
         .product-price { font-size: 17px; font-weight: 800; color: var(--primary); line-height: 1.3; }
@@ -167,7 +186,32 @@
         }
     });
 
-    // --- SPARE PARTS LOAD ---
+    // குறைந்தபட்சம் 2 வரிகள், அதிகபட்சம் 3 வரிகளுக்குள் சுருக்கும் உதவிச் செயலி (மூன்று புள்ளி இல்லாமல்)
+    function getShortDescription(fullText, maxLines = 3, maxChars = 48) {
+        const lines = fullText.split(/\r?\n/);
+        let isTruncated = false;
+        let selectedLines = lines;
+
+        if (lines.length > maxLines) {
+            selectedLines = lines.slice(0, maxLines);
+            isTruncated = true;
+        }
+
+        let joined = selectedLines.join("\n").trim();
+        if (joined.length > maxChars) {
+            let cut = joined.slice(0, maxChars);
+            const lastSpace = cut.lastIndexOf(" ");
+            if (lastSpace > 15) {
+                cut = cut.slice(0, lastSpace);
+            }
+            joined = cut.trim();
+            isTruncated = true;
+        }
+
+        return { shortText: joined, isTruncated };
+    }
+
+    // --- SPARE PARTS LOAD (SAFE DOM RENDERING + INLINE READ MORE) ---
     const grid = document.getElementById('productGrid');
     onValue(ref(db, 'spare_parts'), (snapshot) => {
         grid.innerHTML = "";
@@ -179,25 +223,85 @@
             const oldPrice = (data.oldPrice !== undefined && data.oldPrice !== null && data.oldPrice !== "") ? Number(data.oldPrice) : null;
             const imgUrl = String(data.img || "");
 
-            const oldPriceHtml = (oldPrice !== null && oldPrice > price)
-                ? `<span class="product-old-price">₹${oldPrice}</span>`
-                : "";
+            const card = document.createElement("div");
+            card.className = "product-card";
 
-            grid.innerHTML += `
-                <div class="product-card">
-                    <div class="product-image" onclick="openView('${imgUrl}')"><img src="${imgUrl}"></div>
-                    <span class="product-name">${name}</span>
-                    <p class="product-desc">${desc}</p>
-                    <div class="price-box">
-                        ${oldPriceHtml}
-                        <span class="product-price">₹${price}</span>
-                    </div>
-                    <button class="add-btn" onclick="addToCart(this, '${name}', ${price}, '${imgUrl}')">
-                        <span class="btn-text">Add to Cart</span>
-                        <div class="spinner"></div>
-                    </button>
-                </div>
-            `;
+            const imgBox = document.createElement("div");
+            imgBox.className = "product-image";
+            imgBox.onclick = () => openView(imgUrl);
+
+            const imgEl = document.createElement("img");
+            imgEl.src = imgUrl;
+            imgEl.alt = name;
+            imgBox.appendChild(imgEl);
+
+            const nameEl = document.createElement("span");
+            nameEl.className = "product-name";
+            nameEl.textContent = name;
+
+            const descWrapper = document.createElement("div");
+            descWrapper.className = "desc-wrapper";
+
+            const descEl = document.createElement("p");
+            descEl.className = "product-desc";
+
+            const { shortText, isTruncated } = getShortDescription(desc, 3, 48);
+            let isExpanded = false;
+
+            descEl.textContent = isTruncated ? shortText : desc;
+            descWrapper.appendChild(descEl);
+
+            if (isTruncated) {
+                const toggleBtn = document.createElement("button");
+                toggleBtn.type = "button";
+                toggleBtn.className = "read-more-btn";
+                toggleBtn.textContent = "Read more";
+
+                toggleBtn.onclick = () => {
+                    isExpanded = !isExpanded;
+                    descEl.textContent = isExpanded ? desc : shortText;
+                    toggleBtn.textContent = isExpanded ? "Show less" : "Read more";
+                };
+
+                descWrapper.appendChild(toggleBtn);
+            }
+
+            const priceBox = document.createElement("div");
+            priceBox.className = "price-box";
+
+            if (oldPrice !== null && oldPrice > price) {
+                const oldPriceEl = document.createElement("span");
+                oldPriceEl.className = "product-old-price";
+                oldPriceEl.textContent = "₹" + oldPrice;
+                priceBox.appendChild(oldPriceEl);
+            }
+
+            const priceEl = document.createElement("span");
+            priceEl.className = "product-price";
+            priceEl.textContent = "₹" + price;
+            priceBox.appendChild(priceEl);
+
+            const btn = document.createElement("button");
+            btn.className = "add-btn";
+            btn.onclick = () => addToCart(btn, name, price, imgUrl);
+
+            const btnText = document.createElement("span");
+            btnText.className = "btn-text";
+            btnText.textContent = "Add to Cart";
+
+            const spinner = document.createElement("div");
+            spinner.className = "spinner";
+
+            btn.appendChild(btnText);
+            btn.appendChild(spinner);
+
+            card.appendChild(imgBox);
+            card.appendChild(nameEl);
+            card.appendChild(descWrapper);
+            card.appendChild(priceBox);
+            card.appendChild(btn);
+
+            grid.appendChild(card);
         });
     });
 
