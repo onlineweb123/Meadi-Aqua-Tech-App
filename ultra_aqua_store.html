@@ -43,7 +43,26 @@
         .product-image img { width: 100%; height: 100%; object-fit: cover; }
 
         .product-name { font-size: 14px; font-weight: 700; color: var(--text-main); margin: 5px 0; }
-        .product-desc { font-size: 11px; color: var(--text-sub); margin-bottom: 12px; flex-grow: 1; white-space: pre-line;}
+        .desc-wrapper { margin-bottom: 10px; flex-grow: 1; }
+        .product-desc {
+            font-size: 11px;
+            line-height: 1.45;
+            color: var(--text-sub);
+            margin: 0;
+            white-space: pre-line;
+            display: inline;
+        }
+        .read-more-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            margin-left: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--primary);
+            cursor: pointer;
+            display: inline;
+        }
         .price-box { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
         .product-old-price { font-size: 12px; font-weight: 600; color: #ef4444; text-decoration: line-through; line-height: 1.2; margin-bottom: 4px; }
         .product-price { font-size: 17px; font-weight: 800; color: var(--primary); line-height: 1.3; }
@@ -184,7 +203,32 @@
         }
     });
 
-    // --- 2. ULTRA PRODUCTS LOAD (SAFE DOM RENDERING) ---
+    // குறைந்தபட்சம் 2 வரிகள், அதிகபட்சம் 3 வரிகளுக்குள் சுருக்கும் உதவிச் செயலி (மூன்று புள்ளி இல்லாமல்)
+    function getShortDescription(fullText, maxLines = 3, maxChars = 48) {
+        const lines = fullText.split(/\r?\n/);
+        let isTruncated = false;
+        let selectedLines = lines;
+
+        if (lines.length > maxLines) {
+            selectedLines = lines.slice(0, maxLines);
+            isTruncated = true;
+        }
+
+        let joined = selectedLines.join("\n").trim();
+        if (joined.length > maxChars) {
+            let cut = joined.slice(0, maxChars);
+            const lastSpace = cut.lastIndexOf(" ");
+            if (lastSpace > 15) {
+                cut = cut.slice(0, lastSpace);
+            }
+            joined = cut.trim();
+            isTruncated = true;
+        }
+
+        return { shortText: joined, isTruncated };
+    }
+
+    // --- 2. ULTRA PRODUCTS LOAD (SAFE DOM RENDERING + INLINE READ MORE) ---
     const grid = document.getElementById('productGrid');
     onValue(ref(db, 'ultra_products'), (snapshot) => {
         grid.innerHTML = "";
@@ -212,9 +256,32 @@
             nameEl.className = "product-name";
             nameEl.textContent = name;
 
+            const descWrapper = document.createElement("div");
+            descWrapper.className = "desc-wrapper";
+
             const descEl = document.createElement("p");
             descEl.className = "product-desc";
-            descEl.textContent = desc;
+
+            const { shortText, isTruncated } = getShortDescription(desc, 3, 48);
+            let isExpanded = false;
+
+            descEl.textContent = isTruncated ? shortText : desc;
+            descWrapper.appendChild(descEl);
+
+            if (isTruncated) {
+                const toggleBtn = document.createElement("button");
+                toggleBtn.type = "button";
+                toggleBtn.className = "read-more-btn";
+                toggleBtn.textContent = "Read more";
+
+                toggleBtn.onclick = () => {
+                    isExpanded = !isExpanded;
+                    descEl.textContent = isExpanded ? desc : shortText;
+                    toggleBtn.textContent = isExpanded ? "Show less" : "Read more";
+                };
+
+                descWrapper.appendChild(toggleBtn);
+            }
 
             const priceBox = document.createElement("div");
             priceBox.className = "price-box";
@@ -247,7 +314,7 @@
 
             card.appendChild(imgBox);
             card.appendChild(nameEl);
-            card.appendChild(descEl);
+            card.appendChild(descWrapper);
             card.appendChild(priceBox);
             card.appendChild(btn);
 
